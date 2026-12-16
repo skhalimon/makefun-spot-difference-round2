@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Clockwork Greenhouse — Spot the Difference</title>
+<style>
+  :root {
+    --ink: #22304a; --paper: #fff8ea; --accent: #e05252; --gold: #f5b921;
+    --teal: #17877b; --card: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(160deg, #173a4d 0%, #1d5c57 55%, #2e7d5b 100%);
+    color: var(--ink); min-height: 100vh; padding: 14px 18px 18px;
+    user-select: none; -webkit-user-select: none;
+  }
+  header {
+    max-width: 1340px; margin: 0 auto 10px; display: flex; align-items: center;
+    gap: 18px; flex-wrap: wrap;
+  }
+  .title { color: var(--paper); line-height: 1.05; }
+  .title h1 { font-size: 30px; letter-spacing: .4px; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .title p { font-size: 14px; opacity: .88; margin-top: 3px; }
+  .hud { margin-left: auto; display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+  .stat {
+    background: var(--paper); border-radius: 14px; padding: 7px 16px; text-align: center;
+    box-shadow: 0 4px 0 rgba(0,0,0,.22); min-width: 104px;
+  }
+  .stat .big { font-size: 26px; font-weight: 800; line-height: 1.05; }
+  .stat .small { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; opacity: .65; }
+  .stat.left .big { color: var(--accent); }
+  #pips { display: flex; gap: 5px; justify-content: center; margin-top: 4px; }
+  #pips i {
+    width: 13px; height: 13px; border-radius: 50%; display: block;
+    border: 2.5px solid var(--teal); background: transparent;
+  }
+  #pips i.on { background: var(--teal); }
+  main { max-width: 1340px; margin: 0 auto; position: relative; }
+  .panels { display: flex; gap: 16px; justify-content: center; }
+  .panel-wrap { position: relative; flex: 1 1 0; max-width: 662px; }
+  .panel-label {
+    position: absolute; top: 10px; left: 12px; z-index: 3; pointer-events: none;
+    background: rgba(34,48,74,.82); color: #fff; font-weight: 800; font-size: 13px;
+    letter-spacing: 1.6px; padding: 4px 12px; border-radius: 999px;
+  }
+  canvas.panel {
+    width: 100%; height: auto; display: block; border-radius: 18px; cursor: crosshair;
+    border: 5px solid var(--paper); box-shadow: 0 10px 28px rgba(0,0,0,.35);
+    background: #bfe8d8;
+  }
+  .panel-wrap.shake { animation: shake .38s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); }
+    45% { transform: translateX(6px); } 70% { transform: translateX(-4px); }
+  }
+  .bar {
+    max-width: 1340px; margin: 12px auto 0; display: flex; gap: 10px;
+    align-items: center; flex-wrap: wrap;
+  }
+  button {
+    font: inherit; font-weight: 800; font-size: 15px; cursor: pointer;
+    border: 0; border-radius: 12px; padding: 10px 18px; background: var(--paper);
+    color: var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.28);
+  }
+  button:hover { transform: translateY(-1px); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.28); }
+  button.primary { background: var(--gold); }
+  button.level-on { background: var(--teal); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  #message {
+    color: var(--paper); font-size: 16px; font-weight: 700; margin-left: 6px;
+    text-shadow: 0 1px 0 rgba(0,0,0,.3); min-height: 22px;
+  }
+  .keys { margin-left: auto; color: rgba(255,248,234,.75); font-size: 13px; }
+  .keys b { color: var(--paper); }
+  #overlay {
+    position: absolute; inset: 0; z-index: 5; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(20,38,52,.45); border-radius: 18px;
+  }
+  #overlay.show { display: flex; }
+  .card {
+    background: var(--card); border-radius: 22px; padding: 30px 44px; text-align: center;
+    box-shadow: 0 18px 44px rgba(0,0,0,.4); max-width: 560px;
+  }
+  .card h2 { font-size: 34px; margin-bottom: 6px; }
+  .card .stars { font-size: 40px; letter-spacing: 6px; color: var(--gold); text-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .card p { font-size: 17px; margin: 8px 0 4px; line-height: 1.45; }
+  .card .row { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+  @media (max-width: 900px) {
+    .panels { flex-direction: column; align-items: center; }
+    .title h1 { font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1>The Clockwork Greenhouse</h1>
+    <p id="level-sub">Spot the difference — click either picture where they disagree.</p>
+  </div>
+  <div class="hud">
+    <div class="stat left">
+      <div class="big" id="left-count">7 LEFT</div>
+      <div id="pips"></div>
+    </div>
+    <div class="stat"><div class="big" id="timer">0:00</div><div class="small">Time</div></div>
+    <div class="stat"><div class="big" id="score">0</div><div class="small">Score</div></div>
+    <div class="stat"><div class="big" id="mistakes">0</div><div class="small">Misses</div></div>
+  </div>
+</header>
+
+<main>
+  <div class="panels">
+    <div class="panel-wrap" id="wrap-left">
+      <div class="panel-label">ORIGINAL</div>
+      <canvas class="panel" id="panel-left" width="640" height="480"></canvas>
+    </div>
+    <div class="panel-wrap" id="wrap-right">
+      <div class="panel-label">SPOT THE CHANGES</div>
+      <canvas class="panel" id="panel-right" width="640" height="480"></canvas>
+    </div>
+  </div>
+  <div id="overlay">
+    <div class="card">
+      <h2 id="card-title">Level complete!</h2>
+      <div class="stars" id="card-stars">★★★</div>
+      <p id="card-text"></p>
+      <div class="row">
+        <button id="card-replay">Play again</button>
+        <button id="card-next" class="primary">Next level →</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="bar">
+  <button id="btn-hint" class="primary">Hint (H) · <span id="hints-left">3</span></button>
+  <button id="btn-pause">Pause (P)</button>
+  <button id="btn-restart">Restart (R)</button>
+  <button id="btn-sound">Sound (M)</button>
+  <span id="level-tabs"></span>
+  <span id="message"></span>
+  <span class="keys"><b>Mouse</b> click a difference · <b>Arrows/WASD</b> move the ring · <b>Enter</b> mark it</span>
+</div>
+
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
